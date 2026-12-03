@@ -10,9 +10,20 @@ if (origin && (new URL(origin).origin !== origin || new URL(origin).protocol !==
   throw new Error('Set SITE_ORIGIN to the HTTPS origin of the approved site.');
 }
 const assets = new Map();
+// A GitHub project site lives below /repository; root-hosted builds use ''.
+const basePath = (process.env.SITE_BASE_PATH || '').replace(/\/$/, '');
+if (!/^(?:\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$/.test(basePath)) {
+  throw new Error('SITE_BASE_PATH must be a path such as /hussam-portfolio.');
+}
+const siteUrl = origin + basePath;
+function hostedHtml(html) {
+  // The renderer emits root-relative internal links. Keep external URLs,
+  // fragments and filesystem output paths unchanged.
+  return html.replace(/\b(href|src)="\/(?!\/)/g, (_, attribute) => attribute + '="' + basePath + '/');
+}
 const routes = [...pages.keys()].filter(path => path !== '/');
 for (const path of pages.keys()) {
-  assets.set(path.slice(1) + 'index.html', renderRoute(path, origin));
+  assets.set(path.slice(1) + 'index.html', hostedHtml(renderRoute(path, siteUrl)));
 }
 for (const name of ['site.css', 'favicon.svg', 'social-en.png', 'social-fr.png']) {
   assets.set('assets/' + name, await readFile(join(root, 'assets', name)));
@@ -21,9 +32,9 @@ for (const lang of ['EN', 'FR']) {
   const name = 'cv/Houssam_Mikh_' + lang + '.pdf';
   assets.set(name, await readFile(join(root, 'assets', name)));
 }
-assets.set('404.html', await readFile(join(root, '404.html')));
-assets.set('robots.txt', 'User-agent: *\nAllow: /\n' + (origin ? `Sitemap: ${origin}/sitemap.xml\n` : ''));
-if (origin) assets.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${routes.map(route => `<url><loc>${origin}${route}</loc></url>`).join('')}</urlset>`);
+assets.set('404.html', hostedHtml(await readFile(join(root, '404.html'), 'utf8')));
+assets.set('robots.txt', 'User-agent: *\nAllow: /\n' + (origin ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ''));
+if (origin) assets.set('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${routes.map(route => `<url><loc>${siteUrl}${route}</loc></url>`).join('')}</urlset>`);
 
 // Refuse to mix private or stale files into a release.
 await mkdir(out, {recursive:true});

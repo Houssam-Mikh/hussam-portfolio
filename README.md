@@ -37,6 +37,12 @@ Publish the contents of **`dist/`** at the root of a static host. With Netlify D
 
 Set `SITE_ORIGIN` to your real HTTPS origin before building to include a sitemap and absolute canonical, alternate-language and social-image URLs. For local work it can stay unset.
 
+### GitHub Pages
+
+In the repository’s **Settings → Pages → Build and deployment**, select **GitHub Actions**. The workflow in `.github/workflows/pages.yml` builds and tests the portfolio on each push to `main`, then publishes `dist/`. You can also start it from the Actions tab with **Run workflow**.
+
+The workflow gets `SITE_ORIGIN` and `SITE_BASE_PATH` from GitHub. For this repository the base path is `/hussam-portfolio`, so a CV link points inside the deployed project. For the local preview or a root-hosted deployment, leave the base path unset.
+
 ## Verify a release
 
 Run `npm test` to build and check the generated site. The tests follow both locales through their homepage, case links, language switch and bundled CV. Before publishing, also review the layout on a narrow screen and open each CV in a browser.
