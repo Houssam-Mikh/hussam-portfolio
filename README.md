@@ -46,18 +46,3 @@ The workflow gets `SITE_ORIGIN` and `SITE_BASE_PATH` from GitHub. For this repos
 ## Verify a release
 
 Run `npm test` to build and check the generated site. The tests follow both locales through their homepage, case links, language switch and bundled CV. Before publishing, also review the layout on a narrow screen and open each CV in a browser.
-
-## Run with Docker
-
-With Docker running in Linux container mode, open a terminal in this repository:
-
-```sh
-docker build -t houssam-portfolio .
-docker run --rm --name houssam-portfolio -p 127.0.0.1:8080:8080 houssam-portfolio
-```
-
-Visit **http://localhost:8080/**. Switch to French and try its CV download. A missing path should return HTTP 404 with the bilingual recovery page. Press Ctrl+C to stop the container. After changing the site, rebuild the image and start a new container.
-
-The Dockerfile has two stages. Node installs the locked dependencies and runs `npm test`, which builds and verifies the site. The second stage copies the finished `dist/` into an unprivileged Nginx image. Nginx serves the pages and PDFs on port 8080. You only need Docker on the host for this workflow.
-
-This container serves the site at the domain root. When building for a real domain, pass `--build-arg SITE_ORIGIN=https://your-domain.example` to include its canonical URLs and sitemap. GitHub Pages continues to deploy static files using the existing workflow.
